@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Open Graph Thumbnail Generator</title>
+    <style>
+        body { margin: 0; background: #222; color: #fff; font-family: sans-serif; text-align: center; }
+        canvas { border: 1px solid #555; margin-top: 10px; }
+        #status { font-size: 1.2rem; font-weight: bold; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h3>Open Graph Thumbnail Generator</h3>
+    <canvas id="canvas" width="1200" height="630"></canvas>
+    <div id="status">Generating...</div>
+
+    <script>
+        // Set up fonts first to ensure they render correctly
+        const fontLink = document.createElement('link');
+        fontLink.href = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap';
+        fontLink.rel = 'stylesheet';
+        document.head.appendChild(fontLink);
+
+        fontLink.onload = function() {
+            // Wait a small moment for font load activation
+            setTimeout(generate, 500);
+        };
+
+        function generate() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // 1. Draw premium dark gradient background
+            const grad = ctx.createRadialGradient(900, 315, 50, 600, 315, 800);
+            grad.addColorStop(0, '#1E1235'); // Deep purple highlight
+            grad.addColorStop(0.5, '#0F081B'); // Dark purple
+            grad.addColorStop(1, '#07040C'); // Almost black
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1200, 630);
+
+            // 2. Draw glowing background effects
+            ctx.fillStyle = 'rgba(142, 91, 230, 0.15)';
+            ctx.beginPath();
+            ctx.arc(880, 315, 300, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(247, 184, 1, 0.05)';
+            ctx.beginPath();
+            ctx.arc(880, 200, 150, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Draw gold accent lines
+            ctx.strokeStyle = 'rgba(247, 184, 1, 0.2)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, 50);
+            ctx.bezierCurveTo(400, 100, 800, -50, 1200, 80);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, 580);
+            ctx.bezierCurveTo(400, 500, 800, 650, 1200, 550);
+            ctx.stroke();
+
+            // 4. Load book cover and render as a 3D-like book mockup on a golden-glowing pedestal
+            const bookImg = new Image();
+            bookImg.src = '../book_cover_flat.png';
+            bookImg.onload = function() {
+                // Pedestal shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(880, 520, 180, 40, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Golden glowing ring pedestal
+                const pedestalGrad = ctx.createLinearGradient(700, 510, 1060, 530);
+                pedestalGrad.addColorStop(0, '#8E5BE6');
+                pedestalGrad.addColorStop(0.5, '#F7B801');
+                pedestalGrad.addColorStop(1, '#8E5BE6');
+                ctx.fillStyle = pedestalGrad;
+                ctx.beginPath();
+                ctx.ellipse(880, 510, 160, 30, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw book with shadow and subtle 3D perspective effect (3D tilt via canvas rendering)
+                ctx.save();
+                
+                // Set book shadow
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+                ctx.shadowBlur = 30;
+                ctx.shadowOffsetX = -15;
+                ctx.shadowOffsetY = 15;
+
+                // Draw book image (slightly tilted/perspective 3D look using shear/transform)
+                // Draw normal centered book mockup
+                const bookW = 280;
+                const bookH = 434; // 1:1.55 ratio
+                const bookX = 740;
+                const bookY = 60;
+                
+                // Let's create a 3D book spine
+                ctx.drawImage(bookImg, bookX, bookY, bookW, bookH);
+                
+                // Draw golden book edge on the right
+                ctx.shadowColor = 'transparent';
+                ctx.fillStyle = '#C5A059'; // Gold page edge color
+                ctx.fillRect(bookX + bookW, bookY + 10, 15, bookH - 20);
+                
+                ctx.fillStyle = '#D9B46E';
+                ctx.beginPath();
+                ctx.moveTo(bookX + bookW, bookY + 10);
+                ctx.lineTo(bookX + bookW + 15, bookY + 20);
+                ctx.lineTo(bookX + bookW + 15, bookY + bookH - 10);
+                ctx.lineTo(bookX + bookW, bookY + bookH - 10);
+                ctx.fill();
+
+                ctx.restore();
+
+                // 5. Draw typography text on the left side
+                ctx.font = '800 68px "Be Vietnam Pro"';
+                
+                // Gradient for THE ROAD
+                const textGrad = ctx.createLinearGradient(100, 0, 500, 0);
+                textGrad.addColorStop(0, '#F7B801'); // Gold
+                textGrad.addColorStop(1, '#F4EFFF'); // White
+                ctx.fillStyle = textGrad;
+                ctx.fillText('THE ROAD', 100, 180);
+
+                ctx.font = '600 32px "Be Vietnam Pro"';
+                ctx.fillStyle = '#F4EFFF';
+                ctx.fillText('HÀNH TRÌNH BIẾN CUỘC SỐNG', 100, 270);
+                ctx.fillText('THÀNH DI SẢN', 100, 320);
+
+                // Thin divider
+                ctx.fillStyle = 'rgba(142, 91, 230, 0.4)';
+                ctx.fillRect(100, 360, 480, 2);
+
+                // Small sub-description
+                ctx.font = '400 22px "Be Vietnam Pro"';
+                ctx.fillStyle = '#A89CB9';
+                ctx.fillText('Bản đồ định vị tài chính & kiến tạo giá trị', 100, 410);
+                ctx.fillText('dành cho doanh nhân khát khao bứt phá.', 100, 450);
+
+                // 5AM branding
+                ctx.fillStyle = '#8E5BE6';
+                ctx.font = '700 20px "Be Vietnam Pro"';
+                ctx.fillText('DỰ ÁN PHÁT HÀNH 5AM', 100, 520);
+
+                document.getElementById('status').innerText = 'Thumbnail generated, saving...';
+
+                // Save thumbnail to Vercel/Local server
+                const dataUrl = canvas.toDataURL('image/png');
+                
+                // Post to saving endpoint
+                fetch('/save-cover?type=thumbnail', {
+                    method: 'POST',
+                    body: dataUrl
+                })
+                .then(res => res.text())
+                .then(text => {
+                    document.getElementById('status').innerText = 'Thumbnail saved successfully! ' + text;
+                    const resultEl = document.createElement('div');
+                    resultEl.id = 'thumbnail-status';
+                    resultEl.innerText = 'SAVED';
+                    document.body.appendChild(resultEl);
+                })
+                .catch(err => {
+                    document.getElementById('status').innerText = 'Save failed: ' + err;
+                });
+            };
+        }
+    </script>
+</body>
+</html>

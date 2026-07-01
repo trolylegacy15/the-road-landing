@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebGL Perspective Warp</title>
+    <style>
+        body { margin: 0; background: #222; color: #fff; font-family: sans-serif; text-align: center; }
+        canvas { border: 1px solid #555; margin-top: 10px; }
+        #output { word-break: break-all; font-family: monospace; font-size: 8px; max-width: 90%; margin: 10px auto; color: #aaa; height: 100px; overflow-y: auto; border: 1px solid #333; }
+    </style>
+</head>
+<body>
+    <h3>WebGL Perspective Warp</h3>
+    <canvas id="canvas" width="600" height="930"></canvas>
+    <div id="status">Warping...</div>
+    <div id="output"></div>
+
+    <script>
+        // Matrix solver (Gaussian elimination)
+        function solve(A, B) {
+            const n = B.length;
+            for (let i = 0; i < n; i++) {
+                // Find pivot
+                let maxEl = Math.abs(A[i][i]);
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(A[k][i]) > maxEl) {
+                        maxEl = Math.abs(A[k][i]);
+                        maxRow = k;
+                    }
+                }
+
+                // Swap maximum row with current row
+                for (let k = i; k < n; k++) {
+                    const tmp = A[maxRow][k];
+                    A[maxRow][k] = A[i][k];
+                    A[i][k] = tmp;
+                }
+                const tmp = B[maxRow];
+                B[maxRow] = B[i];
+                B[i] = tmp;
+
+                // Make all rows below this one 0 in current column
+                for (let k = i + 1; k < n; k++) {
+                    const c = -A[k][i] / A[i][i];
+                    for (let j = i; j < n; j++) {
+                        if (i === j) {
+                            A[k][j] = 0;
+                        } else {
+                            A[k][j] += c * A[i][j];
+                        }
+                    }
+                    B[k] += c * B[i];
+                }
+            }
+
+            // Solve equation Ax=B for an upper triangular matrix A
+            const x = new Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) {
+                x[i] = B[i] / A[i][i];
+                for (let k = i - 1; k >= 0; k--) {
+                    B[k] -= A[k][i] * x[i];
+                }
+            }
+            return x;
+        }
+
+        // Get Homography Matrix mapping dest to src
+        function getHomography(src, dst) {
+            const A = [];
+            const B = [];
+            for (let i = 0; i < 4; i++) {
+                const u = dst[i].x;
+                const v = dst[i].y;
+                const x = src[i].x;
+                const y = src[i].y;
+                
+                A.push([u, v, 1, 0, 0, 0, -u*x, -v*x]);
+                B.push(x);
+                A.push([0, 0, 0, u, v, 1, -u*y, -v*y]);
+                B.push(y);
+            }
+            const h = solve(A, B);
+            return [
+                h[0], h[1], h[2],
+                h[3], h[4], h[5],
+                h[6], h[7], 1
+            ];
+        }
+
+        const img = new Image();
+        img.src = '../z7987422835227_be6acc02f1780632be63e0e872bc5031.jpg';
+        img.onload = function() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const destW = canvas.width;
+            const destH = canvas.height;
+            
+            // Source points of the book cover in z7987422835227_be6acc02f1780632be63e0e872bc5031.jpg (768x1365)
+            // Spine top-left, Cover top-right, Cover bottom-right, Spine bottom-left
+            const srcPoints = [
+                {x: 153, y: 205},
+                {x: 608, y: 196},
+                {x: 696, y: 777},
+                {x: 100, y: 793}
+            ];
+            
+            // Destination rectangle corners
+            const dstPoints = [
+                {x: 0, y: 0},
+                {x: destW, y: 0},
+                {x: destW, y: destH},
+                {x: 0, y: destH}
+            ];
+            
+            const H = getHomography(srcPoints, dstPoints);
+            
+            // Create image data for destination canvas
+            const dstImgData = ctx.createImageData(destW, destH);
+            
+            // Temporary canvas to read source pixels
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = img.width;
+            tempCanvas.height = img.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(img, 0, 0);
+            const srcImgData = tempCtx.getImageData(0, 0, img.width, img.height);
+            
+            // Perform perspective warp
+            for (let y = 0; y < destH; y++) {
+                for (let x = 0; x < destW; x++) {
+                    // Compute source coordinates using Homography
+                    const w = H[6] * x + H[7] * y + H[8];
+                    const sx = Math.round((H[0] * x + H[1] * y + H[2]) / w);
+                    const sy = Math.round((H[3] * x + H[4] * y + H[5]) / w);
+                    
+                    let r = 0, g = 0, b = 0, a = 0;
+                    if (sx >= 0 && sx < img.width && sy >= 0 && sy < img.height) {
+                        const srcIdx = (sy * img.width + sx) * 4;
+                        r = srcImgData.data[srcIdx];
+                        g = srcImgData.data[srcIdx+1];
+                        b = srcImgData.data[srcIdx+2];
+                        a = srcImgData.data[srcIdx+3];
+                    }
+                    
+                    const dstIdx = (y * destW + x) * 4;
+                    dstImgData.data[dstIdx] = r;
+                    dstImgData.data[dstIdx+1] = g;
+                    dstImgData.data[dstIdx+2] = b;
+                    dstImgData.data[dstIdx+3] = a;
+                }
+            }
+            
+            ctx.putImageData(dstImgData, 0, 0);
+            document.getElementById('status').innerText = 'Warp Complete!';
+            
+            // Convert to base64 dataURL
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('output').innerText = "DataURL ready, saving...";
+            
+            // Send POST request to save the file locally via PowerShell server
+            fetch('/save-cover', {
+                method: 'POST',
+                body: dataUrl
+            })
+            .then(res => res.text())
+            .then(text => {
+                document.getElementById('status').innerText = 'Warp Complete and Saved! ' + text;
+                const dataEl = document.createElement('div');
+                dataEl.id = 'data-url-result';
+                dataEl.style.display = 'none';
+                dataEl.innerText = 'SAVED_SUCCESSFULLY';
+                document.body.appendChild(dataEl);
+            })
+            .catch(err => {
+                document.getElementById('status').innerText = 'Warp Complete, Save Failed: ' + err;
+            });
+        };
+    </script>
+</body>
+</html>

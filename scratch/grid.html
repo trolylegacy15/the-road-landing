@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Grid Tool</title>
+    <style>
+        body { margin: 0; background: #222; color: #fff; font-family: sans-serif; text-align: center; }
+        canvas { border: 1px solid #555; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h3>Image Coordinate Grid Overlay</h3>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const img = new Image();
+        img.src = '../z7987422835227_be6acc02f1780632be63e0e872bc5031.jpg';
+        img.onload = function() {
+            const canvas = document.getElementById('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            
+            // Draw original image
+            ctx.drawImage(img, 0, 0);
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.font = '12px sans-serif';
+            ctx.fillStyle = 'yellow';
+            
+            const step = 50;
+            
+            // Vertical lines
+            for (let x = 0; x < canvas.width; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+                ctx.fillText(x, x + 2, 15);
+            }
+            
+            // Horizontal lines
+            for (let y = 0; y < canvas.height; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+                ctx.fillText(y, 5, y + 12);
+            }
+        };
+    </script>
+</body>
+</html>

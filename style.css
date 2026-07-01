@@ -1519,11 +1519,14 @@ ul {
 .footer-links a {
     color: var(--text-muted);
     font-size: 0.9rem;
+    display: inline-block;
+    transition: all 0.3s ease;
+    width: fit-content;
 }
 
 .footer-links a:hover {
     color: var(--primary-light);
-    transform: translateX(3px);
+    transform: translateX(5px);
 }
 
 .footer-info p {

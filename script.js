@@ -264,6 +264,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalNote.innerHTML = `THE ROAD + <strong>${fullname}</strong> + <strong>${phone}</strong>`;
             }
 
+            // Send order data to Vercel Serverless Function (Telegram notification)
+            fetch('/api/order', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    fullname: fullname,
+                    phone: phone,
+                    address: address,
+                    comboText: selectedComboText,
+                    paymentText: selectedPaymentText,
+                    finalTotal: formatCurrency(finalTotal)
+                })
+            }).catch(err => {
+                console.warn('API call failed (normal for local PowerShell server):', err);
+            });
+
             // Open modal
             successModal.classList.add('active');
 
